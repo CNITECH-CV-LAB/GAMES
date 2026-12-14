@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GAMES — Editable Scenes from Multi-View RGB Images</title>
+<meta name="theme-color" content="#0b1311"><meta name="description" content="From real photographs to editable 3D rooms. Interact with four reconstructed scenes, separate their objects, and compare renders to observations.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=navCitation3"><link rel="stylesheet" href="overview.css?v=overviewIntroRail">
+<link rel="preload" as="image" href="assets/showcase/office-39-poster.webp?v=table-short4">
+</head>
+<body>
+<a class="skip" href="#showcase">Skip to showcase</a>
+<header class="nav"><div class="wrap nav-in"><a class="brand" href="#showcase" aria-label="GAMES home"><img src="assets/mark.svg" alt="">GAMES</a><nav aria-label="Main navigation"><a href="#overview"><span class="nav-prefix">Method </span>Overview</a><a href="#explore"><span class="nav-prefix">Scene </span>Gallery</a><a href="#compare">Visual Fidelity</a><a href="#scenes-in-motion">Scenes in Motion</a><a class="nav-citation" href="#citation">Citation</a></nav></div></header>
+<main>
+<section id="showcase" class="hero" aria-labelledby="project-title">
+  <video id="hero-film" data-reconstruction="4.250000" data-shake="11.500000" data-loop-back="15.625000" muted playsinline loop preload="metadata" poster="assets/showcase/office-39-poster.webp?v=table-short4" src="assets/showcase/office-39-loop.mp4?v=table-short4" aria-label="The computer office in ScanNet++ scene 39f36da05b, from captured views to a close tour around the reconstructed workstation, followed by illustrative ground motion."></video>
+  <div class="hero-inner wrap">
+    <div class="hero-copy">
+      <h1 id="project-title">GAMES</h1>
+      <p class="hero-title">Hierarchical Graph-Guided Agentic Modeling for <em>Editable Scenes</em> from Multi-View RGB Images</p>
+      <div class="hero-byline">
+        <ul class="hero-authors" aria-label="Authors">
+          <li>Li Lv<sup>1,2</sup></li>
+          <li>Shijie Wang<sup>1</sup></li>
+          <li>Bofeng Wu<sup>1</sup></li>
+          <li>Yu Chen<sup>1</sup></li>
+          <li>Haoxuan Zhao<sup>1</sup></li>
+          <li>Jianfei Ge<sup>1</sup></li>
+          <li>Jiangjian Xiao<sup>1</sup></li>
+        </ul>
+        <ol class="hero-affiliation" aria-label="Affiliations">
+          <li><sup>1</sup> Ningbo Institute of Materials Technology and Engineering (nimte.ac.cn)</li>
+          <li><sup>2</sup> Ningbo University (nbu.edu.cn)</li>
+        </ol>
+      </div>
+      <a class="hero-explore" id="explore-featured" href="#explore">Explore this scene</a>
+      <div class="hero-release" role="group" aria-label="Project resources">
+        <button type="button" disabled><i data-icon="paper"></i><span>Paper</span><small>Coming soon</small></button>
+        <button type="button" disabled><i data-icon="code"></i><span>Code</span><small>Coming soon</small></button>
+      </div>
+    </div>
+    <span class="hero-phase" id="hero-phase">Capture sequence</span>
+    <div class="hero-transport">
+      <span class="hero-scene">ScanNet++ <span>/</span> 39f36da05b</span>
+      <button id="motion-control" type="button" aria-label="Play scene video" title="Play scene video"><i data-icon="play"></i></button>
+    </div>
+  </div>
+</section>
+<section id="overview" class="section method" aria-labelledby="overview-title"><div class="wrap">
+  <div class="method-layout">
+    <div class="method-sidebar">
+      <div class="method-intro"><h2 id="overview-title">Method Overview<span>.</span></h2>
+        <p>GAMES reconstructs editable 3D scenes from multi-view RGB images. A hierarchical scene graph organizes object-level evidence and uses spatial dependencies to guide assembly and refinement. The resulting scenes closely match the observed geometry, layout, and appearance.</p></div>
+      <div class="method-stages" role="group" aria-label="Choose a method stage">
+        <button type="button" class="method-step" aria-pressed="true" data-start="0"><strong>Scene parsing</strong><small>Recover objects and their relations.</small></button>
+        <button type="button" class="method-step" aria-pressed="false" data-start="8"><strong>Hybrid scene initialization</strong><small>Build assets and assemble the room.</small></button>
+        <button type="button" class="method-step" aria-pressed="false" data-start="23"><strong>Graph-guided refinement</strong><small>Refine structure, objects, and appearance.</small></button>
+      </div>
+    </div>
+    <figure class="method-player">
+      <div class="method-screen">
+        <video id="overview-film" muted playsinline preload="none" poster="assets/overview/method.webp?v=treeOverview49" data-src="assets/overview/method.mp4?v=treeOverview49" aria-label="Reconstruction of the research office, from RGB observations through assembly and parent-to-child refinement."></video>
+      </div>
+      <figcaption class="method-legend"><span id="method-left">Posed input views</span><span id="method-right" hidden></span></figcaption>
+      <div class="method-transport">
+        <button id="method-play" type="button" aria-label="Play method overview"><i data-icon="play"></i></button>
+        <input id="method-time" type="range" min="0" max="48.633333" step="0.01" value="0" aria-label="Method overview playback position">
+        <span id="method-clock" aria-hidden="true">0:00 / 0:49</span>
+        <button id="method-fullscreen" hidden type="button" aria-label="Full screen" title="Full screen"><i data-icon="expand"></i></button>
+      </div>
+    </figure>
+  </div>
+</div></section>
+<section id="explore" class="section"><div class="wrap">
+<div class="section-title"><div><h2>Scene Gallery<span>.</span></h2><p>Select a room to explore its scene graph, animate joints, or separate the objects.</p></div><a class="standalone" id="standalone" href="explorer/index.html?v=sceneOrder4#67d702f2e8" target="_blank" rel="noopener"><i data-icon="expand"></i>Open viewer</a></div>
+<div class="scene-picks" role="group" aria-label="Choose a 3D scene">
+<button class="pick active" data-scene="67d702f2e8" aria-pressed="true"><img src="assets/scenes/67d702f2e8/18.webp?v=final-cycles1" alt=""><span><strong>Research office</strong><small>ScanNet++ · 67d702f2e8</small></span></button>
+<button class="pick" data-scene="39f36da05b" aria-pressed="false"><img src="assets/scenes/39f36da05b/00.webp" alt=""><span><strong>Computer office</strong><small>ScanNet++ · 39f36da05b</small></span></button>
+<button class="pick" data-scene="b20a261fdf" aria-pressed="false"><img src="assets/scenes/b20a261fdf/16.webp" alt=""><span><strong>Shared workspace</strong><small>ScanNet++ · b20a261fdf</small></span></button>
+<button class="pick" data-scene="room_0" aria-pressed="false"><img src="assets/scenes/room_0/19.webp?v=final-cycles1" alt=""><span><strong>Living room</strong><small>Replica · room_0</small></span></button>
+</div>
+<iframe id="explorer-frame" data-scene="67d702f2e8" title="Interactive 3D room with object hierarchy, visibility controls, and exploded view" src="explorer/index.html?v=sceneOrder4#67d702f2e8" allow="fullscreen" allowfullscreen loading="lazy"></iframe>
+</div></section>
+<section id="compare" class="section comparisons"><div class="wrap">
+<div class="section-title"><div><h2>Visual Fidelity<span>.</span></h2><p>Drag the divider to compare each RGB view with its reconstruction from the same camera.</p></div></div>
+<div id="gallery" class="gallery"></div>
+</div></section>
+<section id="scenes-in-motion" class="section motion-section" aria-labelledby="motion-title"><div class="wrap">
+<div class="section-title"><h2 id="motion-title">Scenes in Motion<span>.</span></h2>
+</div>
+<div class="motion-layout">
+<div class="motion-player">
+<figure class="motion-demo" id="demo-67d702f2e8">
+<figcaption><span>Grasp a bottle on the desk</span><span>Retrieve a binder from the shelf</span></figcaption>
+<video controls muted playsinline preload="none" width="1920" height="768" poster="assets/motion/67d702f2e8/dual-grasp.webp" src="assets/motion/67d702f2e8/dual-grasp.mp4" aria-label="Research office. Left: Grasp a bottle on the desk. Right: Retrieve a binder from the shelf."><a href="assets/motion/67d702f2e8/dual-grasp.mp4">Open video</a></video>
+</figure>
+<figure class="motion-demo" id="demo-39f36da05b" hidden>
+<figcaption><span>Hold the cabinet door open</span><span>Store the thermos on the shelf</span></figcaption>
+<video controls muted playsinline preload="none" width="1920" height="768" poster="assets/motion/39f36da05b/cooperative-storage.webp" src="assets/motion/39f36da05b/cooperative-storage.mp4" aria-label="Computer office. Two robots work together to store a thermos in the cabinet."><a href="assets/motion/39f36da05b/cooperative-storage.mp4">Open video</a></video>
+</figure>
+<figure class="motion-demo" id="demo-b20a261fdf" hidden>
+<figcaption><span>Pull out a chair and sit down</span><span>Carry a box to the desk</span></figcaption>
+<video controls muted playsinline preload="none" width="1920" height="768" poster="assets/motion/b20a261fdf/workstation-tasks.webp" src="assets/motion/b20a261fdf/workstation-tasks.mp4" aria-label="Shared workspace. Left: Pull out a chair and sit down. Right: Carry a box to the desk."><a href="assets/motion/b20a261fdf/workstation-tasks.mp4">Open video</a></video>
+</figure>
+<figure class="motion-demo" id="demo-room_0" hidden>
+<figcaption><span>Lift and replace the ottoman</span><span>Vacuum the exposed floor</span></figcaption>
+<video controls muted playsinline preload="none" width="1920" height="768" poster="assets/motion/room_0/cooperative-cleaning.webp" src="assets/motion/room_0/cooperative-cleaning.mp4" aria-label="Living room. A humanoid lifts an ottoman while a robot vacuum cleans underneath, then returns it to its place."><a href="assets/motion/room_0/cooperative-cleaning.mp4">Open video</a></video>
+</figure>
+</div>
+<div class="motion-scenes" role="group" aria-label="Choose a robot demonstration">
+<button type="button" aria-controls="demo-67d702f2e8" aria-pressed="true"><img src="assets/scenes/67d702f2e8/18.webp?v=final-cycles1" loading="lazy" alt=""><span>Research office</span></button>
+<button type="button" aria-controls="demo-39f36da05b" aria-pressed="false"><img src="assets/scenes/39f36da05b/00.webp" loading="lazy" alt=""><span>Computer office</span></button>
+<button type="button" aria-controls="demo-b20a261fdf" aria-pressed="false"><img src="assets/scenes/b20a261fdf/16.webp" loading="lazy" alt=""><span>Shared workspace</span></button>
+<button type="button" aria-controls="demo-room_0" aria-pressed="false"><img src="assets/scenes/room_0/19.webp?v=final-cycles1" loading="lazy" alt=""><span>Living room</span></button>
+</div>
+</div>
+</div></section>
+<section id="citation" class="section citation" aria-labelledby="citation-title"><div class="wrap">
+<div class="section-title"><h2 id="citation-title">Citation<span>.</span></h2><div class="cite-actions">
+<a href="games.bib" download>Download .bib</a><button id="copy-bibtex" type="button" aria-live="polite" hidden>Copy BibTeX</button></div></div>
+<pre tabindex="0" aria-label="BibTeX citation"><code id="bibtex">@misc{lv2026games,
+  author = {Lv, Li and
+            Wang, Shijie and
+            Wu, Bofeng and
+            Chen, Yu and
+            Zhao, Haoxuan and
+            Ge, Jianfei and
+            Xiao, Jiangjian},
+  title  = {{GAMES}: Hierarchical Graph-Guided Agentic Modeling for
+            Editable Scenes from Multi-View {RGB} Images},
+  year   = {2026}
+}</code></pre>
+</div></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#showcase"><img src="assets/mark.svg" alt="">GAMES</a><a href="#showcase">Back to top</a></div></footer>
+<script src="views.js?v=sceneOrder4" defer></script><script src="app.js?v=citation1" defer></script>
+<script src="play_method_overview.js?v=treeOverview49" defer></script>
+</body></html>

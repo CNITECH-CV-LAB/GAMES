@@ -1,0 +1,80 @@
+{
+  "scene": "b20a261fdf",
+  "graph_sha256": "17a00cb829de466d16fac80822ae152d75950cd0048e48683501df25527c6642",
+  "candidate_sha256": "ce68c2dad221c67981d2b99768cfc687ac714cf0443c1f457745fa18822f6015",
+  "source": "Final scene graph and stage 09 Room.py fixture attachments. Only additional display nodes and reviewed labels are listed.",
+  "nodes": {
+    "CeilingAndColumn": {
+      "parent_id": "Wall2",
+      "relation": "attached",
+      "evidence": "Room.py lines 865–881: authored group attaches to Wall2 through its ceiling slab; the independently selectable mesh for this owner is the column and extends from the floor to the slab, away from the wall.",
+      "label": "Ceiling slab and column"
+    },
+    "EntryDoorAssembly": {
+      "parent_id": "Wall3",
+      "relation": "attached",
+      "evidence": "Archived scene graph. Stage 09 Room.py authors the structure against Wall3.",
+      "label": "Entry door"
+    },
+    "FacadeLowXJunction": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "evidence": "Archived scene graph. Stage 09 Room.py authors the structure against Wall0.",
+      "label": "Façade junction trim"
+    },
+    "FacadeNarrowWindow": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "evidence": "Archived scene graph. Stage 09 Room.py authors the structure against Wall0.",
+      "label": "Narrow façade window"
+    },
+    "FacadeOpaqueLeafHighX": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "evidence": "Archived scene graph. Stage 09 Room.py authors the structure against Wall0.",
+      "label": "Façade door panel 2"
+    },
+    "FacadeOpaqueLeafLowX": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "evidence": "Archived scene graph. Stage 09 Room.py authors the structure against Wall0.",
+      "label": "Façade door panel 1"
+    },
+    "FacadeWideWindow": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "evidence": "Archived scene graph. Stage 09 Room.py authors the structure against Wall0.",
+      "label": "Wide façade window"
+    },
+    "RearCeilingService": {
+      "parent_id": "Wall3",
+      "relation": "attached",
+      "evidence": "Room.py lines 992–1006: two rods embed 5 mm into Wall3 and ceiling brackets also attach; Wall3 is the authored primary anchor.",
+      "label": "Overhead service pipes"
+    },
+    "SkirtingWall1": {
+      "parent_id": "Wall1",
+      "relation": "attached",
+      "evidence": "Archived scene graph. Stage 09 Room.py authors the structure against Wall1.",
+      "label": "Baseboard"
+    },
+    "SkirtingWall2": {
+      "parent_id": "Wall2",
+      "relation": "attached",
+      "evidence": "Archived scene graph. Stage 09 Room.py authors the structure against Wall2.",
+      "label": "Baseboard"
+    },
+    "SkirtingWall3": {
+      "parent_id": "Wall3",
+      "relation": "attached",
+      "evidence": "Archived scene graph. Stage 09 Room.py authors the structure against Wall3.",
+      "label": "Baseboard"
+    },
+    "Wall1Downstand": {
+      "parent_id": "Wall1",
+      "relation": "attached",
+      "evidence": "Archived scene graph. Stage 09 Room.py authors the structure against Wall1.",
+      "label": "Downstand beam"
+    }
+  }
+}

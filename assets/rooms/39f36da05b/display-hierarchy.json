@@ -1,0 +1,176 @@
+{
+  "scene": "39f36da05b",
+  "graph_sha256": "2cefdfed76b500bb9777010f1312b8a444a179a610332426f70a6f9c92cd2c00",
+  "candidate_sha256": "8809d13820dd7ccf73502ca8b05b9ebe39869a24394b3d5e2fffe351fa41c160",
+  "source": "Final scene graph and stage 09 Room.py fixture attachments. Only additional display nodes and reviewed labels are listed.",
+  "nodes": {
+    "WindowSill0": {
+      "parent_id": "Wall2",
+      "relation": "attached",
+      "label": "Window sill",
+      "evidence": "stages/09_author_room/output/archived_current_selection_20261116/sceneGraph.json records Wall2 → WindowSill0 (attached). Frozen Blender root attached_to=Wall2."
+    },
+    "__mesh__:BlindControl0": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "label": "Blind control",
+      "evidence": "Frozen Blender object BlindControl0 writes attached_to=Wall0; transform parent=Wall0. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [4.755000114440918, 0.2669999897480011, 1.819000005722046] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:CoatHookRail0": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "label": "Coat hook rail",
+      "evidence": "Frozen Blender object CoatHookRail0 writes attached_to=Wall0; transform parent=Wall0. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [0.5, 0.3569999933242798, 1.812000036239624] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:DoorAssembly0": {
+      "parent_id": "Wall1",
+      "relation": "attached",
+      "evidence": "Frozen Blender object DoorAssembly0 writes attached_to=Wall1; transform parent=Wall1. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [0.09600000083446503, 1.1950000524520874, 1.121999979019165] m). Opening Door0 is defined on this wall in Room.py SHELL.openings.",
+      "type": "fixture",
+      "level": 2,
+      "label": "Door 0"
+    },
+    "__mesh__:DoorAssembly1": {
+      "parent_id": "Wall3",
+      "relation": "attached",
+      "evidence": "Frozen Blender object DoorAssembly1 writes attached_to=Wall3; transform parent=Wall3. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [1.524999976158142, 3.9779999256134033, 1.1139999628067017] m). Opening Door1 is defined on this wall in Room.py SHELL.openings.",
+      "type": "fixture",
+      "level": 2,
+      "label": "Door 1"
+    },
+    "__mesh__:DoorSwitch0": {
+      "parent_id": "Wall1",
+      "relation": "attached",
+      "label": "Door switch",
+      "evidence": "Frozen Blender object DoorSwitch0 writes attached_to=Wall1; transform parent=Wall1. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [0.12200000137090683, 1.8489999771118164, 1.1399999856948853] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:Radiator1": {
+      "parent_id": "Wall2",
+      "relation": "attached",
+      "evidence": "Frozen Blender object Radiator1 writes attached_to=Wall2; transform parent=Wall2. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [4.839000225067139, 3.003000020980835, 0.43799999356269836] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:ServicePanel0": {
+      "parent_id": "Wall2",
+      "relation": "attached",
+      "label": "Service panel",
+      "evidence": "Frozen Blender object ServicePanel0 writes attached_to=Wall2; transform parent=Wall2. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [4.60699987411499, 0.4659999907016754, 0.7979999780654907] m). Backplate abuts ServiceTrunking0 on Wall2; Room.py explicitly assigns Wall2 as the assembly parent (frames 165, 166, 174).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:ServiceTrunking0": {
+      "parent_id": "Wall2",
+      "relation": "attached",
+      "label": "Service trunking",
+      "evidence": "Frozen Blender object ServiceTrunking0 writes attached_to=Wall2; transform parent=Wall2. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [4.776000022888184, 2.075000047683716, 0.7929999828338623] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:Skirting_Wall0": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "evidence": "Frozen Blender object Skirting_Wall0 writes attached_to=Wall0; transform parent=Wall0. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [2.503000020980835, 0.2840000092983246, 0.10199999809265137] m).",
+      "type": "fixture",
+      "level": 2,
+      "label": "Baseboard"
+    },
+    "__mesh__:Skirting_Wall1": {
+      "parent_id": "Wall1",
+      "relation": "attached",
+      "evidence": "Frozen Blender object Skirting_Wall1 writes attached_to=Wall1; transform parent=Wall1. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [0.11599999666213989, 2.125, 0.10199999809265137] m).",
+      "type": "fixture",
+      "level": 2,
+      "label": "Baseboard"
+    },
+    "__mesh__:Skirting_Wall2": {
+      "parent_id": "Wall2",
+      "relation": "attached",
+      "evidence": "Frozen Blender object Skirting_Wall2 writes attached_to=Wall2; transform parent=Wall2. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [4.926000118255615, 2.062999963760376, 0.10199999809265137] m).",
+      "type": "fixture",
+      "level": 2,
+      "label": "Baseboard"
+    },
+    "__mesh__:Skirting_Wall3": {
+      "parent_id": "Wall3",
+      "relation": "attached",
+      "evidence": "Frozen Blender object Skirting_Wall3 writes attached_to=Wall3; transform parent=Wall3. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [2.5390000343322754, 3.9049999713897705, 0.10199999809265137] m).",
+      "type": "fixture",
+      "level": 2,
+      "label": "Baseboard"
+    },
+    "__mesh__:VerticalBlindStack0": {
+      "parent_id": "Wall2",
+      "relation": "attached",
+      "label": "Vertical blinds",
+      "evidence": "Frozen Blender object VerticalBlindStack0 writes attached_to=Wall2; transform parent=Wall2. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [4.715000152587891, 2.061000108718872, 1.8899999856948853] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:WallDoorStop0": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "label": "Wall-mounted door stop",
+      "evidence": "Frozen Blender object WallDoorStop0 writes attached_to=Wall0; transform parent=Wall0. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [0.8859999775886536, 0.31299999356269836, 1.1080000400543213] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:WallSocket0": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "evidence": "Frozen Blender object WallSocket0 writes attached_to=Wall0; transform parent=Wall0. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [2.7049999237060547, 0.2919999957084656, 0.3529999852180481] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:WallSocket1": {
+      "parent_id": "Wall1",
+      "relation": "attached",
+      "evidence": "Frozen Blender object WallSocket1 writes attached_to=Wall1; transform parent=Wall1. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [0.12099999934434891, 1.8289999961853027, 0.3700000047683716] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:WallSocket3": {
+      "parent_id": "Wall3",
+      "relation": "attached",
+      "evidence": "Frozen Blender object WallSocket3 writes attached_to=Wall3; transform parent=Wall3. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [2.240000009536743, 3.8980000019073486, 0.3449999988079071] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:WindowAssembly0": {
+      "parent_id": "Wall2",
+      "relation": "attached",
+      "evidence": "Frozen Blender object WindowAssembly0 writes attached_to=Wall2; transform parent=Wall2. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [5.040999889373779, 2.069999933242798, 1.7480000257492065] m). Opening Window0 is defined on this wall in Room.py SHELL.openings.",
+      "type": "fixture",
+      "level": 2,
+      "label": "Window 0"
+    },
+    "__mesh__:WindowJunctionColumn0": {
+      "parent_id": "Wall3",
+      "relation": "attached",
+      "label": "Window junction column",
+      "evidence": "Frozen Blender object WindowJunctionColumn0 writes attached_to=Wall3; transform parent=Wall3. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [4.349999904632568, 3.940000057220459, 1.7020000219345093] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "__mesh__:WindowSoffit0": {
+      "parent_id": "Wall2",
+      "relation": "attached",
+      "label": "Window soffit",
+      "evidence": "Frozen Blender object WindowSoffit0 writes attached_to=Wall2; transform parent=Wall2. Verified in stages/09_author_room/intermediate/room/Room.py and its matching native geometry (world bounds center [4.644000053405762, 2.062999963760376, 3.1019999980926514] m).",
+      "type": "fixture",
+      "level": 2
+    },
+    "bulletin_board0": {
+      "parent_id": "Wall0",
+      "relation": "attached",
+      "label": "Whiteboard",
+      "evidence": "stages/09_author_room/output/archived_current_selection_20261116/sceneGraph.json records Wall0 → bulletin_board0 (attached). Frozen Blender root attached_to=Wall0. Final whiteboard photo-texture revision 002 receipt confirms this stable ID on the exact displayed Blender candidate."
+    }
+  }
+}
