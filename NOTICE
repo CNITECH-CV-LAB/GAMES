@@ -1,0 +1,106 @@
+GAMES
+Third-party notices and attributions
+====================================
+
+GAMES-authored code is licensed under Apache-2.0 (see LICENSE).
+Third-party components retain their own terms. Some components, including
+nvdiffrec, restrict use to non-commercial purposes.
+
+Bundled code
+------------
+
+Boxer source code
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+  DeTone et al., Boxer: Robust Lifting of Open-World 2D Bounding Boxes to 3D
+  GAMES adapts the lab fork (6464e1a) of upstream revision 1f86542 for
+  depth projection, detection, mask fusion and instance export.
+  The fork retains the original CC BY-NC 4.0 text in module/boxer/LICENSE.
+  See module/boxer/NOTICE for third-party code attributions.
+
+  Meta's license change notice permits continued use of copies obtained
+  under CC BY-NC 4.0 before November 17, 2026, on those terms. Meta applies
+  the BOXER License to Boxer materials obtained on or after that date.
+  https://github.com/facebookresearch/boxer/tree/1f86542dc342a4b1d474c87c97c5d1d6566d9148
+  https://github.com/facebookresearch/boxer/blob/main/LICENSE_CHANGE_NOTICE.md
+  https://github.com/facebookresearch/boxer/blob/main/LICENSE
+
+LiteReality-Agent (Apache-2.0)
+  https://github.com/LiteReality/LiteReality-Agent/
+  GAMES adapts procedural modeling and physics tools, room assembly,
+  contact checks, agent sessions, visual evidence preparation, rendering
+  and material editing. See module/procedural_modeling/LICENSE.
+  Modeling and layout source revision ec729d232bac72f07d3e103b275c6131de2c2dc7
+  Room editing uses a modified checkout of revision
+  28ffe1fd4a1b03c93f1877a33a8bc9b806f72fe1.
+
+Three.js r170 (MIT)
+  Copyright © 2010-2024 three.js authors
+  The viewer bundles Three.js, OrbitControls, GLTFLoader and
+  BufferGeometryUtils with local imports. See src/viewer/vendor/LICENSE-three.txt.
+  https://github.com/mrdoob/three.js/tree/r170
+
+Moby v26.1.3 (Apache-2.0)
+  Docker
+  Copyright 2012-2017 Docker, Inc.
+  This product includes software developed at Docker, Inc. (https://www.docker.com).
+  GAMES adapts the seccomp and AppArmor profiles for the Codex sandbox.
+  See docker/security/LICENSE.moby.
+  https://github.com/moby/moby/blob/v26.1.3/NOTICE
+
+External modules and rendering libraries
+----------------------------------------
+
+Git submodules retain their upstream licenses. The repository pins the
+source revisions. See docker/weights.json for model files and revisions.
+
+SAM 3 (SAM License, code and weights)
+  Carion et al., SAM 3: Segment Anything with Concepts
+  https://github.com/facebookresearch/sam3
+  https://huggingface.co/facebook/sam3
+
+SpatialLM 1.1 (Qwen 0.5B)
+  The upstream project lists Apache-2.0 for the Qwen base and Pointcept
+  code, and CC BY-NC 4.0 for the Sonata encoder weights.
+  https://github.com/manycore-research/SpatialLM#license
+  https://huggingface.co/manycore-research/SpatialLM1.1-Qwen-0.5B
+
+TRELLIS.2 (MIT)
+  Copyright (c) Microsoft Corporation.
+  Eigen retains its own LICENSE and COPYING files under o-voxel/third_party/eigen.
+  https://github.com/microsoft/TRELLIS.2
+  https://huggingface.co/microsoft/TRELLIS.2-4B
+  https://huggingface.co/microsoft/TRELLIS-image-large
+
+Orient Anything V2 (CC BY 4.0)
+  The included VGGT code retains the notices of Meta Platforms, Inc. and affiliates.
+  https://github.com/SpatialVision/Orient-Anything-V2
+  https://huggingface.co/Viglong/OriAnyV2_ckpt
+
+NVIDIA rendering libraries
+  The installers fetch these dependencies under separate NVIDIA licenses.
+  nvdiffrast and nvdiffrec each require their full license on redistribution.
+  https://github.com/NVlabs/nvdiffrast/blob/253ac4fcea7de5f396371124af597e6cc957bfae/LICENSE.txt
+  https://github.com/JeffreyXiang/nvdiffrec/blob/b296927cc7fd01c2ac1087c8065c4d7248f72da4/LICENSE.txt
+
+Additional models and data
+--------------------------
+
+Boxer model weights (downloaded separately)
+  The pinned BoxerNet checkpoint is distributed under the BOXER License.
+  The DINOv3 ViT-S/16+ and OWLv2 checkpoints in the same repository are
+  covered by the DINOv3 License and Apache-2.0, respectively.
+  https://huggingface.co/facebook/boxer/blob/bbe46a3b8546526410827f01b4e6b2e73820a6b2/LICENSE
+  https://huggingface.co/facebook/boxer/blob/bbe46a3b8546526410827f01b4e6b2e73820a6b2/NOTICE
+
+DINOv3 ViT-L/16 (DINOv3 License)
+  https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m
+
+Pi3X (external geometry input, BSD-3-Clause code and CC BY-NC 4.0 weights)
+  Wang et al., Permutation-Equivariant Visual Geometry Learning
+  https://github.com/yyfz/Pi3
+  https://huggingface.co/yyfz233/Pi3X
+
+ScanNet++ (non-commercial research and education)
+  Obtain the dataset from ScanNet++ under its Terms of Use.
+  https://kaldir.vc.in.tum.de/scannetpp/
+  https://kaldir.vc.in.tum.de/scannetpp/static/scannetpp-terms-of-use.pdf

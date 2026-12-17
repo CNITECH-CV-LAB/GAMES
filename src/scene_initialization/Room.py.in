@@ -1,0 +1,987 @@
+"""Rebuild this room from its editable shell and independently generated assets.
+
+SHELL contains the metric Z-up floor polygon, walls, openings and object placements.
+Each object ID maps to one entry in the adjacent source manifest. After building the
+object recipes into a preview directory, run inside Blender with the capture directory,
+the asset directory and the output GLB as positional arguments. A GAMES observation
+manifest can be passed in place of a capture directory. Calibrated
+capture frames are optional for geometry builds. The compiler also writes Room.blend
+and room_layout.json. RoomScene provides the editing interface used by refinement.
+
+Derived from the LiteReality room assembler, with GAMES placement, floor winding and
+support metadata. Distributed under Apache-2.0.
+"""
+
+import json
+import hashlib
+import math
+import os
+import re
+import sys
+
+import bpy
+from mathutils import Matrix, Vector
+
+# __ROOM_GEOMETRY__
+
+# ============================================================================
+# CONFIG
+# ============================================================================
+try:
+    SELF_PATH = os.path.abspath(__file__)
+    HERE = os.path.dirname(SELF_PATH)
+except NameError:
+    SELF_PATH = None
+    HERE = os.getcwd()
+_argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+SCAN_DIR = _argv[0] if _argv else HERE
+ASSETS_DIR = _argv[1] if len(_argv) > 1 else HERE
+OUT_GLB = _argv[2] if len(_argv) > 2 else os.path.join(HERE, "preview", "Room.glb")
+BUILD_CAMERAS = True
+
+# assembly tuning
+OPENING_FILL = 1.10  # door/window sized vs the hole -> fills + overlaps rim
+CUT_DEPTH = 1.0  # opening cutter depth along wall normal (> wall thickness)
+CUT_MARGIN = 1.04  # hole enlarged slightly vs the opening box
+# Emissive card behind windows: reads as daylight in Cycles/Eevee, but glTF has no emission-
+# strength concept to carry it, so in Room.glb / the Three.js viewer it exports as a flat opaque
+# WHITE rectangle plugging the opening. Off by default; turn on only for Blender renders.
+DAYLIGHT_CARD = False
+CHAIR_YAW = 0.0  # no blanket chair flip: orientation now comes from the box yaw
+# (set non-zero only if a real, uniform front-convention offset is found)
+SENSOR_W = 36.0  # reference camera sensor width (mm) for lens math
+
+# the blank baseline: one neutral grey on every wall + the floor, nothing else.
+# Materials, the ceiling and wall fixtures are deliberately NOT built here —
+# they are what the harness produces, so every scene starts identical + blank.
+
+# scene-graph collections
+COLL_FURN = "Furniture"  # tables, chairs, storage, ...
+COLL_OPEN = "Openings"  # doors, windows
+COLL_CAM = "ARKit_Cameras"  # capture cameras
+COLL_ADDED = "Added"  # anything placed after build (e.g. items on tables)
+
+OPENING_PREFIXES = ("Door", "Window", "Opening")
+
+# RoomPlan prim prefix -> semantic category
+_CATEGORY_PREFIXES = [
+    ("Wall", "wall"),
+    ("Floor", "floor"),
+    ("Ceiling", "ceiling"),
+    ("Door", "door"),
+    ("Window", "window"),
+    ("Opening", "opening"),
+    ("Table", "table"),
+    ("Chair", "chair"),
+    ("Storage", "storage"),
+    ("Sofa", "sofa"),
+    ("Bed", "bed"),
+    ("Television", "television"),
+    ("Refrigerator", "refrigerator"),
+    ("Oven", "oven"),
+    ("Stove", "stove"),
+    ("Sink", "sink"),
+    ("Toilet", "toilet"),
+    ("Bathtub", "bathtub"),
+    ("Stairs", "stairs"),
+    ("Fireplace", "fireplace"),
+]
+
+
+def category_of(name):
+    category = globals().get("SHELL", {}).get("objects", {}).get(name, {}).get("category")
+    if category:
+        return category
+    opening = globals().get("SHELL", {}).get("openings", {}).get(name)
+    if opening:
+        return opening["type"]
+    base = re.sub(r"\.\d+$", "", name)
+    for prefix, cat in _CATEGORY_PREFIXES:
+        if base.startswith(prefix):
+            return cat
+    return "object"
+
+
+# ============================================================================
+# Low-level Blender helpers
+# ============================================================================
+
+
+def group_fixture(name, category, parts, parent_coll="Fixtures", *,
+                  rests_on=None, attached_to=None, support_part=None):
+    """Bundle a wall/ceiling fixture's part-objects (frame bars, radiator fins, pen tray, faceplate,
+    louvre slats …) into ONE named, hide-as-a-unit group — the fixture analogue of `_wrap_handle`
+    for furniture. It creates an empty handle `name` (carrying room_id/category custom props),
+    parents every part under it (keeping world pose), and moves the whole set into a per-fixture
+    collection nested under `parent_coll`. In the viewer / Blender outliner / exported glTF the
+    fixture then selects, hides and toggles as a SINGLE object — e.g. `Whiteboard0`, `Radiator0`,
+    `Shelf0` — instead of a loose pile of boxes you'd have to hide one at a time.
+
+    `parts` = the list of objects the box helpers returned (drop the returns of each `_wall_box(...)`
+    / `_uv_box(...)` call for this one fixture into a list and pass it in). Returns the empty handle.
+    """
+    parts = [p for p in parts if p is not None]
+    grp = bpy.data.objects.new(name, None)
+    grp.empty_display_size = 0.05
+    grp["room_id"] = name
+    grp["category"] = category
+    grp["fixture"] = True
+    # SIMULATION READINESS. A physics engine needs to know what holds what up: a mug rests on a
+    # desk that rests on the floor, a whiteboard is bolted to a wall. Geometry alone cannot say
+    # which — two boxes touching is not the same as one supporting the other, and a prop authored
+    # a millimetre proud of its surface is indistinguishable from one floating. So the author
+    # states it, and it travels with the object into `room_layout.json` where a simulator (or a
+    # QC pass) can read it back. `rests_on` = the surface it stands on; `attached_to` = what it is
+    # fixed to when it is not resting on anything (a wall, a ceiling).
+    if rests_on:
+        grp["rests_on"] = rests_on
+    if attached_to:
+        grp["attached_to"] = attached_to
+    if support_part:
+        grp["support_part"] = support_part
+    coll = get_or_make_collection(name)
+    # nest this fixture's own collection under the shared Fixtures parent, so the outliner shows
+    # Whiteboard0 / Radiator0 / … as tidy sub-groups rather than every part loose in one bucket.
+    if parent_coll:
+        try:
+            parent = get_or_make_collection(parent_coll)
+            if coll.name not in {c.name for c in parent.children}:
+                try:
+                    bpy.context.scene.collection.children.unlink(coll)
+                except Exception:  # not linked at the scene root (already nested) — fine
+                    pass
+                parent.children.link(coll)
+        except Exception:  # nesting is cosmetic; never let it break the build
+            pass
+    coll.objects.link(grp)
+    for p in parts:
+        move_to_collection(p, coll)
+        p.parent = grp
+        p.matrix_parent_inverse = grp.matrix_world.inverted()
+    return grp
+
+
+# ============================================================================
+# Assembly primitives (walls / openings / box-fit) — proven geometry
+# ============================================================================
+
+
+def _unit_cube_mesh(name):
+    verts = [(-.5, -.5, -.5), (.5, -.5, -.5), (.5, .5, -.5), (-.5, .5, -.5),
+             (-.5, -.5, .5), (.5, -.5, .5), (.5, .5, .5), (-.5, .5, .5)]
+    faces = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4),
+             (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    return me
+
+
+def _check_opening_cut(wall, saved, cutter_matrix, thin):
+    """Test rays inside and outside the opening against the original and cut wall."""
+    from mathutils.bvhtree import BVHTree
+
+    def tree(mesh):
+        return BVHTree.FromPolygons([wall.matrix_world @ v.co for v in mesh.vertices],
+                                   [tuple(f.vertices) for f in mesh.polygons])
+
+    old, new = tree(saved), tree(wall.data)
+    basis = [cutter_matrix.to_3x3().col[i].normalized() for i in range(3)]
+    vertical = max((i for i in range(3) if i != thin), key=lambda i: abs(basis[i].z))
+    along = next(i for i in range(3) if i not in (thin, vertical))
+    u, n, z = basis[along], basis[thin], basis[vertical]
+    centre = cutter_matrix.translation
+    points = [wall.matrix_world @ v.co - centre for v in saved.vertices]
+    if not points:
+        raise ValueError('Wall has no vertices to check')
+    intervals = []
+    for axis, index in [(u, along), (z, vertical)]:
+        lo, hi = min(p.dot(axis) for p in points), max(p.dot(axis) for p in points)
+        half = cutter_matrix.to_3x3().col[index].length / 2
+        edges = sorted({lo, hi, *[v for v in (-half, half) if lo < v < hi]})
+        intervals.append([(a + b) / 2 for a, b in zip(edges, edges[1:]) if b - a > 1e-5])
+    normal_lo, normal_hi = min(p.dot(n) for p in points), max(p.dot(n) for p in points)
+    distance = normal_hi - normal_lo + 0.1
+    tested = 0
+    half_u = cutter_matrix.to_3x3().col[along].length / 2
+    half_z = cutter_matrix.to_3x3().col[vertical].length / 2
+    for a in intervals[0]:
+        for b in intervals[1]:
+            origin = centre + u * a + z * b + n * (normal_lo - 0.05)
+            before = old.ray_cast(origin, n, distance)[0] is not None
+            after = new.ray_cast(origin, n, distance)[0] is not None
+            inside = abs(a) < half_u and abs(b) < half_z
+            if before and inside:
+                tested += 1
+            expected = before and not inside
+            if after != expected:
+                position = list(centre + u * a + z * b)
+                raise ValueError(f'Wall sample {position}: expected solid={expected}, measured={after}')
+    if tested == 0:
+        raise ValueError('Opening does not intersect the assigned wall')
+
+
+def cut_opening(opening_name, wall_name):
+    """Cut a verified aperture and restore the original mesh if the boolean fails."""
+    import bmesh
+
+    op, wall = bpy.data.objects.get(opening_name), bpy.data.objects.get(wall_name)
+    if op is None or wall is None or wall.type != 'MESH':
+        raise RuntimeError(f'Missing wall or opening: {opening_name}->{wall_name}')
+    bpy.context.view_layer.update()
+    saved = wall.data.copy()  # Snapshot before Blender evaluates the boolean modifier.
+    cutter = mod = None
+    try:
+        M = op.matrix_world.copy()
+        cols = [M.to_3x3().col[i] for i in range(3)]
+        if min(c.length for c in cols) < 1e-9:
+            raise ValueError('Opening has a degenerate extent')
+        thin = min(range(3), key=lambda i: cols[i].length)
+        nc = [cols[i].normalized() * CUT_DEPTH if i == thin else cols[i] * CUT_MARGIN for i in range(3)]
+        vertical = max((i for i in range(3) if i != thin), key=lambda i: abs(cols[i].normalized().z))
+        axis = cols[vertical].normalized()
+        proj = [(wall.matrix_world @ v.co).dot(axis) for v in saved.vertices]
+        wall_lo, wall_hi = min(proj), max(proj)
+        centre = M.translation.dot(axis)
+        lower, upper = centre - nc[vertical].length / 2, centre + nc[vertical].length / 2
+        low_extra = .01 if abs(lower - wall_lo) < .001 else 0.0
+        high_extra = .01 if abs(upper - wall_hi) < .001 else 0.0
+        nc[vertical] += axis * (low_extra + high_extra)
+        M.translation += axis * ((high_extra - low_extra) / 2)
+        matrix = Matrix(((nc[0].x, nc[1].x, nc[2].x, M.translation.x),
+                         (nc[0].y, nc[1].y, nc[2].y, M.translation.y),
+                         (nc[0].z, nc[1].z, nc[2].z, M.translation.z), (0, 0, 0, 1)))
+        cutter = bpy.data.objects.new('cutter_' + opening_name, _unit_cube_mesh('cutter_' + opening_name))
+        bpy.context.scene.collection.objects.link(cutter)
+        cutter.matrix_world = matrix
+        for operand in (wall, cutter):
+            bm = bmesh.new()
+            try:
+                bm.from_mesh(operand.data)
+                bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+                bm.to_mesh(operand.data)
+            finally:
+                bm.free()
+            operand.data.update()
+        mod = wall.modifiers.new('cut_' + opening_name, 'BOOLEAN')
+        mod.operation, mod.object, mod.solver = 'DIFFERENCE', cutter, 'EXACT'
+        bpy.context.view_layer.objects.active = wall
+        wall.hide_viewport = False
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        mod = None
+        bpy.context.view_layer.update()
+        _check_opening_cut(wall, saved, matrix, thin)
+    except Exception as exc:
+        if mod is not None and wall.modifiers.get(mod.name):
+            wall.modifiers.remove(mod)
+        failed = wall.data
+        wall.data = saved
+        if failed != saved and failed.users == 0:
+            bpy.data.meshes.remove(failed)
+        raise RuntimeError(f'Opening cut failed and the original wall was restored {opening_name}->{wall_name}: {exc}') from exc
+    else:
+        bpy.data.meshes.remove(saved)
+    finally:
+        if cutter is not None:
+            mesh = cutter.data
+            bpy.data.objects.remove(cutter, do_unlink=True)
+            if mesh.users == 0:
+                bpy.data.meshes.remove(mesh)
+    return True
+
+
+# ============================================================================
+# Camera math (ARKit capture cameras)
+# ============================================================================
+def pose_matrix(flat16):
+    """cameraPoseARFrame: row-major 4x4 camera->world (translation last column)."""
+    return Matrix((flat16[0:4], flat16[4:8], flat16[8:12], flat16[12:16]))
+
+
+def measure_C(imported):
+    """Recover the ARKit(Y-up) -> Blender(Z-up) transform the USD importer used."""
+    root = bpy.data.objects.get("room")
+    if root is not None and root.type == "EMPTY":
+        return root.matrix_world.copy()
+    return Matrix.Rotation(math.radians(90), 4, "X")
+
+
+def make_camera(name, M_blender, intr, render_w, render_h):
+    fx, _, cx, _, fy, cy, _, _, _ = intr
+    cd = bpy.data.cameras.new(name)
+    set_camera_intrinsics(cd, render_w, render_h, fx, fy, cx, cy, SENSOR_W)
+    cd.clip_start = 0.01
+    cd.clip_end = 100.0
+    cd.display_size = 0.15
+    obj = bpy.data.objects.new(name, cd)
+    obj.matrix_world = M_blender
+    return obj
+
+
+def detect_resolution(scan_dir, sample_intrinsics):
+    jpgs = sorted(f for f in os.listdir(scan_dir) if f.startswith("frame_") and f.endswith(".jpg"))
+    if jpgs:
+        img = bpy.data.images.load(os.path.join(scan_dir, jpgs[0]), check_existing=True)
+        w, h = int(img.size[0]), int(img.size[1])
+        bpy.data.images.remove(img)
+        if w > 0 and h > 0:
+            return w, h
+    fx, _, cx, _, fy, cy, _, _, _ = sample_intrinsics
+    return int(round(cx * 2)), int(round(cy * 2))
+
+
+# ============================================================================
+# The scene
+# ============================================================================
+class RoomScene(RoomGeometry):
+    GROUND_CATS = ("chair", "table", "sofa", "desk", "stool", "bench", "bed")
+
+    category_of = staticmethod(category_of)
+    unit_cube_mesh = staticmethod(_unit_cube_mesh)
+
+
+    def __init__(
+        self, scan_dir=SCAN_DIR, assets_dir=ASSETS_DIR, out_glb=OUT_GLB, build_cameras=BUILD_CAMERAS
+    ):
+        self.scan_dir = scan_dir
+        self.assets_dir = assets_dir
+        self.out_glb = out_glb
+        self.build_cameras_flag = build_cameras
+        self.objects = {}  # id -> record (see _register)
+        self.cameras = []  # list of camera records
+        self.render_w = self.render_h = None
+        self.C = None
+        self._added_counts = {}
+
+    def build(self):
+        print("=== RoomScene.build (blank) ===")
+        clear_scene()
+        imported, mapping = self._load_shell()
+
+        shell = get_or_make_collection(COLL_SHELL)
+        walls = [o for o in imported if o.type == "MESH" and re.match(r"Wall\d+$", o.name)]
+        floors = [o for o in imported if o.type == "MESH" and category_of(o.name) == "floor"]
+        object_box_names = [
+            o.name
+            for o in imported
+            if o.type == "MESH" and o not in walls and o not in floors
+        ]
+        for o in walls + floors:
+            move_to_collection(o, shell)
+
+        room_center = sum((o.matrix_world.translation for o in walls), Vector()) / max(
+            len(walls), 1
+        )
+        n_thick = thicken_walls(walls, room_center, floor_tris=_floor_triangles(floors))
+        print(f"  thickened {n_thick} walls outward to ~{WALL_THICK} m")
+
+        n_cut = sum(cut_opening(op, wall) for op, wall in mapping.items())
+        print(f"  cut {n_cut}/{len(mapping)} openings {mapping}")
+
+        placed = self._place_all_assets()
+        print(f"  placed {placed} asset instances")
+
+        # Drop any object box that never received a GLB. A filled box was removed and
+        # replaced by an EMPTY handle of the same name; an unfilled one is still a MESH.
+        # We DON'T keep it as a placeholder: RoomPlan over-detects, and an empty slot
+        # (nothing generated, or a spurious detection) should simply be absent.
+        dropped = []
+        for nm in object_box_names:
+            ob = bpy.data.objects.get(nm)
+            if ob is not None and ob.type == "MESH":
+                bpy.data.objects.remove(ob, do_unlink=True)
+                dropped.append(nm)
+        if dropped:
+            print(f"  dropped {len(dropped)} empty object box(es) (no GLB generated): {dropped}")
+
+        if self.build_cameras_flag:
+            n_cam = self._build_cameras()
+            print(f"  built {n_cam} capture cameras")
+
+        self._flatten_shell()
+        self._apply_blank_shell()  # neutral grey shell, no ceiling/materials/fixtures
+        self.index()
+        print(f"  indexed {len(self.objects)} objects, {len(self.cameras)} cameras")
+
+        compact = globals().get("SHELL")
+        ground_furniture = not isinstance(compact, dict) or compact.get("ground_furniture", True)
+        ng = self._ground_visual_furniture() if ground_furniture else 0
+        self.index()
+        print(f"  floor-grounded {ng} visible piece(s)")
+
+        # bake shell transforms LAST so local coords == world metres (downstream)
+        self._apply_shell_transforms()
+        return self
+
+    def _load_shell(self):
+        """Build directly from the embedded, editable metric shell."""
+        if not isinstance(SHELL, dict) or not SHELL.get("walls"):
+            raise ValueError("Room.py requires an embedded SHELL with walls")
+        return self._build_shell_from_compact(SHELL)
+
+    def _wall_free_spans(self, wall_name):
+        """The runs along this wall NOT taken by a door or window: [(s,e),...] in metres, measured
+        from the wall's start. Horizontal fixtures (skirting, trunking, radiators) should only be
+        laid within these, so they break at each opening instead of smearing across a Door or
+        Window."""
+        S = globals().get("SHELL") or {}
+        w = (S.get("walls") or {}).get(wall_name)
+        if not w:
+            return []
+        sx, sy = w["start"]
+        ex, ey = w["end"]
+        length = math.hypot(ex - sx, ey - sy)
+        blocks = sorted(
+            (op["offset"] - op["width"] / 2.0, op["offset"] + op["width"] / 2.0)
+            for op in (S.get("openings") or {}).values()
+            if op.get("wall") == wall_name
+        )
+        spans, cur = [], 0.0
+        for b0, b1 in blocks:
+            if b0 > cur + 1e-3:
+                spans.append((cur, b0))
+            cur = max(cur, b1)
+        if cur < length - 1e-3:
+            spans.append((cur, length))
+        return spans
+
+
+    def _place_all_assets(self):
+        """Resolve each indexed mesh to a measured box and reject incomplete builds."""
+        with open(os.path.join(self.assets_dir, "manifest.json")) as stream:
+            assets = json.load(stream)["assets"]
+        placed = set()
+        for asset in assets:
+            glb = os.path.join(self.assets_dir, asset["glb"])
+            if not os.path.isfile(glb):
+                raise FileNotFoundError(glb)
+            for target in asset.get("represents_prims") or [asset["maps_to_prim"]]:
+                if target in placed or not self._place_in_box(glb, target):
+                    raise ValueError(f"Cannot place {asset['object']} at {target}")
+                placed.add(target)
+        missing = set(SHELL["objects"]) - placed
+        if missing:
+            raise ValueError(f"Missing room assets: {sorted(missing)}")
+        return len(placed)
+
+    def _place_in_box(self, glb_path, box_name):
+        """Fit a GLB into a RoomPlan box, replace the box with a named empty
+        handle (Table0, Chair2, Door0, ...) holding the asset meshes."""
+        box = bpy.data.objects.get(box_name)
+        if box is None:
+            return False
+        cat = category_of(box_name)
+        is_open = box_name in SHELL["openings"] or box_name.startswith(OPENING_PREFIXES)
+        imported = import_glb(glb_path)
+        meshes = [o for o in imported if o.type == "MESH"]
+        if not meshes:
+            return False
+        roots = [o for o in imported if o.parent not in imported]
+
+        amn, amx = world_bbox(meshes)
+        asize = amx - amn
+        acenter = (amn + amx) / 2.0
+        aw, ad, ah = max(asize.x, 1e-6), max(asize.y, 1e-6), max(asize.z, 1e-6)
+        center, up, wdir, ddir, W, D, H = box_frame(box)
+        height_len = (H * OPENING_FILL) / ah if is_open else H / ah
+
+        # Map the asset's OWN axes straight onto the box axes — asset X(width)->box width,
+        # asset Y(depth)->box depth — and let the box's yaw set the facing. No aspect-ratio
+        # swap: the asset is already built in its canonical frame, so swapping here is what
+        # rotated correctly-built objects 90° / backwards.
+        dirX, dirY = wdir, ddir
+        if is_open:
+            sxlen = (W * OPENING_FILL) / aw
+            sylen = max(sxlen, (WALL_THICK + 0.05) / ad)
+        else:
+            sxlen, sylen = W / aw, D / ad
+
+        colX, colY, colZ = dirX * sxlen, dirY * sylen, up * height_len
+        L4 = Matrix(
+            (
+                (colX.x, colY.x, colZ.x, 0.0),
+                (colX.y, colY.y, colZ.y, 0.0),
+                (colX.z, colY.z, colZ.z, 0.0),
+                (0.0, 0.0, 0.0, 1.0),
+            )
+        )
+        Mw = Matrix.Translation(center) @ L4 @ Matrix.Translation(-acenter)
+        # A door STANDS on the floor, so its bottom is a hard constraint. OPENING_FILL scales
+        # about the box CENTRE, which buries the bottom rail by half the fill (10 cm on a 2.06 m
+        # door at 1.10) and lifts the top by the same. Push it back up so the bottom lands exactly
+        # on the box floor and the whole overlap goes to the header, where it is wanted — it
+        # covers the cut rim. Windows are centred in their opening, so they keep the symmetric fit.
+        if is_open and cat == "door":
+            Mw = Matrix.Translation(up * (H * (OPENING_FILL - 1.0) / 2.0)) @ Mw
+        for r in roots:
+            r.matrix_world = Mw @ r.matrix_world
+
+        if cat == "chair" and CHAIR_YAW:
+            Rz = Matrix.Rotation(math.radians(CHAIR_YAW), 4, up)
+            Yw = Matrix.Translation(center) @ Rz @ Matrix.Translation(-center)
+            for r in roots:
+                r.matrix_world = Yw @ r.matrix_world
+
+        # WINDOWS: the recon glass is dark/tinted and there is nothing bright behind the
+        # opening, so it renders as a black void instead of a daylit window. Add a bright
+        # emissive "daylight" card BEHIND the glass (away from the room) so it reads as a lit
+        # window. This does NOT touch the object_init window GLB — it's a separate card.
+        if cat == "window" and DAYLIGHT_CARD:
+            self._add_daylight_card(center, wdir, up, ddir, W, H)
+
+        # the placeholder box is consumed; free its name for the asset handle
+        bpy.data.objects.remove(box, do_unlink=True)
+        coll = get_or_make_collection(COLL_OPEN if is_open else COLL_FURN)
+        handle = self._wrap_handle(
+            box_name, cat, roots, imported, coll, source=os.path.basename(glb_path)
+        )
+        definition = SHELL["objects"].get(box_name, {})
+        parent = definition.get("parent_id")
+        if handle is not None and parent and (parent in SHELL["objects"] or bpy.data.objects.get(parent)):
+            key = "attached_to" if definition.get("relation") == "attached" else "rests_on"
+            handle[key] = parent
+        return handle is not None
+
+    def _room_centroid(self):
+        """Approx room centre = centroid of wall-mesh object locations (cached)."""
+        if getattr(self, "_room_c", None) is not None:
+            return self._room_c
+        pts = [
+            o.matrix_world.translation
+            for o in bpy.data.objects
+            if o.type == "MESH" and category_of(o.name) == "wall"
+        ]
+        self._room_c = (sum(pts, Vector()) / len(pts)) if pts else Vector()
+        return self._room_c
+
+    def _add_daylight_card(self, center, wdir, up, ddir, W, H):
+        """A bright emissive plane just BEHIND a window opening (side away from the room),
+        sized a touch larger than the hole, so tinted recon glass reads as a lit window."""
+        n = ddir.normalized()
+        if n.dot(center - self._room_centroid()) < 0:  # face AWAY from the room
+            n = -n
+        loc = center + n * 0.06
+        bpy.ops.mesh.primitive_plane_add(size=1, location=loc)
+        card = bpy.context.active_object
+        card.name = "daylight_card"
+        R = Matrix(
+            (
+                (wdir.x, up.x, n.x, 0.0),
+                (wdir.y, up.y, n.y, 0.0),
+                (wdir.z, up.z, n.z, 0.0),
+                (0.0, 0.0, 0.0, 1.0),
+            )
+        )
+        card.matrix_world = Matrix.Translation(loc) @ R
+        card.scale = (W * 1.15, H * 1.15, 1.0)
+        m = bpy.data.materials.new("daylight")
+        m.use_nodes = True
+        nt = m.node_tree
+        for node in list(nt.nodes):
+            nt.nodes.remove(node)
+        emis = nt.nodes.new("ShaderNodeEmission")
+        emis.inputs["Color"].default_value = (0.92, 0.95, 1.0, 1.0)
+        emis.inputs["Strength"].default_value = 4.0
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(emis.outputs["Emission"], out.inputs["Surface"])
+        card.data.materials.append(m)
+        move_to_collection(card, get_or_make_collection(COLL_OPEN))
+        return card
+
+
+    def _capture_views(self):
+        """Read native training calibrations or an explicitly supplied capture directory."""
+        observations = self.scan_dir
+        if os.path.isdir(observations):
+            names = sorted(f for f in os.listdir(observations) if re.fullmatch(r"frame_\d+\.json", f))
+            if names:
+                self.C = measure_C(list(bpy.data.objects))
+                size = None
+                for name in names:
+                    with open(os.path.join(observations, name)) as stream:
+                        frame = json.load(stream)
+                    idx = frame.get("frame_index", int(re.search(r"\d+", name).group()))
+                    intr = frame["intrinsics"]
+                    size = size or detect_resolution(observations, intr)
+                    yield idx, f"frame_{idx:05d}.jpg", self.C @ pose_matrix(frame["cameraPoseARFrame"]), intr, size
+                return
+            with open(os.path.join(HERE, "manifest.json")) as stream:
+                reference = json.load(stream).get("observations")
+            if not reference or not os.path.isfile(os.path.join(HERE, reference)):
+                return  # A detached room can still be rebuilt as geometry only.
+            observations = os.path.join(HERE, reference)
+        with open(observations) as stream:
+            frames = json.load(stream)["frames"]
+        if not frames:
+            raise ValueError("No calibrated training frames in " + observations)
+        for frame in frames:
+            if frame["split"] != "train":
+                raise ValueError(f"Unexpected camera split in {observations}")
+            pose = Matrix(frame["camera_to_world_cv_source_z_up"]) @ Matrix.Diagonal((1, -1, -1, 1))
+            yield (frame["frame_index"], frame["image"], pose,
+                   [v for row in frame["K"] for v in row], frame["image_size"])
+
+    def _build_cameras(self):
+        coll = get_or_make_collection(COLL_CAM)
+        for idx, image, pose, intr, size in self._capture_views():
+            cam = make_camera(f"cam_{idx:05d}", pose, intr, *size)
+            coll.objects.link(cam)
+            mw = cam.matrix_world
+            fx, _, cx, _, fy, cy, _, _, _ = intr
+            cam["image_size"] = size
+            cam["pixel_aspect_ratio"] = fx / fy
+            self.cameras.append(
+                {
+                    "name": cam.name,
+                    "frame_index": idx,
+                    "image": image,
+                    "position": [round(v, 4) for v in mw.translation],
+                    "forward": [
+                        round(v, 4) for v in (mw.to_3x3() @ Vector((0, 0, -1))).normalized()
+                    ],
+                    "up": [round(v, 4) for v in (mw.to_3x3() @ Vector((0, 1, 0))).normalized()],
+                    "intrinsics": {
+                        "fx": round(fx, 3),
+                        "fy": round(fy, 3),
+                        "cx": round(cx, 3),
+                        "cy": round(cy, 3),
+                    },
+                    "lens_mm": round(fx * SENSOR_W / size[0], 4),
+                    "resolution": list(size),
+                }
+            )
+        if self.cameras:
+            self._activate_camera(bpy.data.objects[self.cameras[0]["name"]])
+        return len(self.cameras)
+
+
+    def _apply_shell_transforms(self):
+        """Bake each shell mesh's transform so its local coords equal world metres."""
+        shell = [
+            o
+            for o in bpy.data.objects
+            if o.type == "MESH" and re.match(r"(Wall|Floor|Ceiling)\d+$", o.name)
+        ]
+        if not shell:
+            return
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in shell:
+            o.hide_set(False)
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = shell[0]
+        try:
+            bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        except Exception as e:
+            print(f"  ! transform_apply on shell failed: {e}")
+        bpy.ops.object.select_all(action="DESELECT")
+
+
+    # ---------------------------------------------------------------- index
+
+
+    def _ground_visual_furniture(self):
+        """Snap each FLOOR-STANDING piece's VISIBLE mesh bottom to the floor.
+        Vertical-only, so tucked-under chairs stay tucked; wall items keep height."""
+        floor = self.objects.get("Floor0")
+        if floor is None:
+            return 0
+        bpy.context.view_layer.update()  # critical: refresh the depsgraph, or we read stale
+        # world coordinates from before the parenting
+        floor_z = floor["top_z"]
+        n = 0
+        for rec in self.objects.values():
+            if rec.get("category") not in self.GROUND_CATS:
+                continue
+            h = bpy.data.objects.get(rec["handle"])
+            if h is None:
+                continue
+            meshes = [o for o in h.children_recursive if o.type == "MESH"]
+            if not meshes:
+                continue
+            mn, _ = world_bbox(meshes)
+            dz = floor_z - mn.z
+            if abs(dz) > 1e-3:
+                h.location.z += dz
+                n += 1
+        bpy.context.view_layer.update()
+        return n
+
+    # ---------------------------------------------------------------- queries
+    def by_category(self, cat):
+        return sorted(r["id"] for r in self.objects.values() if r["category"] == cat)
+
+    def tables(self):
+        return self.by_category("table")
+
+    def chairs(self):
+        return self.by_category("chair")
+
+    def walls(self):
+        return self.by_category("wall")
+
+    def openings(self):
+        return sorted(
+            r["id"] for r in self.objects.values() if r["category"] in ("door", "window", "opening")
+        )
+
+    def placeable_surfaces(self):
+        return sorted(r["id"] for r in self.objects.values() if r["placeable_surface"])
+
+    def get(self, rid):
+        return self.objects.get(rid)
+
+    def bbox(self, rid):
+        r = self.objects[rid]
+        return Vector(r["bbox_min"]), Vector(r["bbox_max"])
+
+    def top_surface(self, rid):
+        """Top surface of an object, for placing things on it."""
+        r = self.objects[rid]
+        cx, cy, _ = r["center"]
+        return {
+            "z": r["top_z"],
+            "center": [cx, cy, r["top_z"]],
+            "size": [r["size"][0], r["size"][1]],
+        }
+
+    # ---------------------------------------------------------------- edits
+    def place_on(
+        self, target_id, glb_path, offset=(0.0, 0.0), yaw_deg=0.0, max_footprint_frac=0.5, name=None
+    ):
+        """Place a GLB on top of target_id's surface (bottom rests on the top face),
+        centered + offset in the surface plane. Returns the new object id."""
+        if target_id not in self.objects:
+            raise ValueError(f"unknown object '{target_id}'")
+        top = self.top_surface(target_id)
+        tx, ty = top["center"][0] + offset[0], top["center"][1] + offset[1]
+        tz = top["z"]
+
+        imported = import_glb(glb_path)
+        meshes = [o for o in imported if o.type == "MESH"]
+        roots = [o for o in imported if o.parent not in imported]
+        mn, mx = world_bbox(meshes)
+        size = mx - mn
+        ctr = (mn + mx) / 2.0
+
+        scale = 1.0
+        if max_footprint_frac:
+            sw = (top["size"][0] * max_footprint_frac) / max(size.x, 1e-6)
+            sd = (top["size"][1] * max_footprint_frac) / max(size.y, 1e-6)
+            scale = min(1.0, sw, sd)
+
+        M = (
+            Matrix.Translation((tx, ty, tz))
+            @ Matrix.Rotation(math.radians(yaw_deg), 4, "Z")
+            @ Matrix.Scale(scale, 4)
+            @ Matrix.Translation((-ctr.x, -ctr.y, -mn.z))
+        )
+        for r in roots:
+            r.matrix_world = M @ r.matrix_world
+
+        k = self._added_counts.get(target_id, 0)
+        self._added_counts[target_id] = k + 1
+        rid = name or f"{target_id}_item{k}"
+        cat = category_of(os.path.basename(glb_path))
+        self._wrap_handle(
+            rid,
+            cat,
+            roots,
+            imported,
+            get_or_make_collection(COLL_ADDED),
+            source=os.path.basename(glb_path),
+        )
+        bpy.context.view_layer.update()  # settle parenting before reading bbox
+        self._register(
+            rid,
+            cat,
+            mesh_descendants(bpy.data.objects[rid]),
+            source=os.path.basename(glb_path),
+            handle=rid,
+        )
+        print(f"  placed '{rid}' on '{target_id}' (scale {scale:.2f}) at z={tz:.3f}")
+        return rid
+
+    def _activate_camera(self, camera):
+        scene = bpy.context.scene
+        scene.camera = camera
+        self.render_w, self.render_h = camera["image_size"]
+        scene.render.resolution_x, scene.render.resolution_y = self.render_w, self.render_h
+        ratio = camera["pixel_aspect_ratio"]
+        scene.render.pixel_aspect_x = max(1.0, 1.0 / ratio)
+        scene.render.pixel_aspect_y = max(1.0, ratio)
+
+    def render_from(self, frame_index, out_path, res_div=1):
+        """Render the assembled scene from capture camera <frame_index>."""
+        cam = bpy.data.objects.get(f"cam_{frame_index:05d}")
+        if cam is None:
+            raise SystemExit(f"camera cam_{frame_index:05d} not built")
+        sc = bpy.context.scene
+        self._activate_camera(cam)
+        sc.render.resolution_percentage = max(1, int(100 / res_div))
+        sc.render.filepath = out_path
+        bpy.ops.render.render(write_still=True)
+        sc.render.resolution_percentage = 100
+        print(f"  rendered cam_{frame_index:05d} -> {out_path}")
+
+    # ---------------------------------------------------------------- output
+    def summary(self):
+        print("=== ROOM SCENE (blank) ===")
+        cats = {}
+        for r in self.objects.values():
+            cats.setdefault(r["category"], []).append(r["id"])
+        for cat in sorted(cats):
+            print(f"  {cat:9s}: {', '.join(sorted(cats[cat]))}")
+        if self.placeable_surfaces():
+            print("  placeable surfaces (top z):")
+            for rid in self.placeable_surfaces():
+                print(
+                    f"    {rid:9s} z={self.objects[rid]['top_z']:.3f} "
+                    f"center={self.objects[rid]['center']}"
+                )
+        print(
+            f"  cameras: {len(self.cameras)} (render res {self.render_w}x{self.render_h})"
+            if self.cameras
+            else "  cameras: none"
+        )
+
+    def name_asset_handles(self):
+        """Name selectable asset roots for Blender while preserving their graph identities."""
+        with open(os.path.join(self.assets_dir, "manifest.json")) as stream:
+            assets = json.load(stream)["assets"]
+        handles = {obj.get("room_id"): obj for obj in bpy.context.scene.objects if obj.get("room_id")}
+        for asset in assets:
+            for identity in asset.get("represents_prims") or [asset["maps_to_prim"]]:
+                handle = handles[identity]
+                label = asset["object"]
+                if identity != asset["maps_to_prim"]:
+                    label = f"{label} [{identity}]"
+                # An imported part may already own the asset name; its animation and material
+                # records reference it directly. Only the selectable root gets a suffix.
+                owner = bpy.data.objects.get(label)
+                if owner is not None and owner != handle:
+                    label += " [asset]"
+                if handle.name != label:
+                    handle.name = label
+
+    def export_glb(self):
+        self.name_asset_handles()
+        self.bind_supports()
+        self.index()
+        os.makedirs(os.path.dirname(self.out_glb), exist_ok=True)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in bpy.data.objects:
+            if o.type in {"MESH", "EMPTY"} and not o.hide_get():
+                o.select_set(True)
+        bpy.ops.export_scene.gltf(
+            filepath=self.out_glb,
+            export_format="GLB",
+            use_selection=True,
+            export_apply=True,
+            export_animations=True,
+            export_extras=True,
+            export_cameras=False,
+            export_lights=False,
+        )
+        print(f"  EXPORTED -> {self.out_glb} ({os.path.getsize(self.out_glb) // 1024} KB)")
+
+    def bind_supports(self):
+        """Carry supported objects with their named support part, keeping the rest pose.
+
+        An articulated support is deliberately NOT guessed: the author must name its
+        supporting part (e.g. the moving desktop). The export validator rejects ambiguity.
+        """
+        handles = {o.get("room_id"): o for o in bpy.data.objects if o.get("room_id")}
+        for child in handles.values():
+            target = child.get("rests_on") or child.get("attached_to")
+            if not target:
+                continue
+            support = handles.get(target) or bpy.data.objects.get(target)
+            if support is None:
+                raise ValueError(f"{child.name}: unknown support {target}")
+            part = child.get("support_part")
+            parent = bpy.data.objects.get(part) if part else support
+            if parent is None or (parent != support and parent not in support.children_recursive):
+                raise ValueError(f"{child.name}: support_part {part} is not part of {target}")
+            if parent == child or parent in child.children_recursive:
+                raise ValueError(f"support cycle involving {child.name}")
+            if child.parent == parent:
+                continue
+            if child.animation_data:
+                raise ValueError(f"{child.name}: cannot reparent an independently animated object")
+            world = child.matrix_world.copy()
+            child.parent = parent
+            child.matrix_world = world
+            bpy.context.view_layer.update()
+
+    def export_layout(self, path=None):
+        path = path or os.path.join(os.path.dirname(self.out_glb), "room_layout.json")
+        mn, mx = world_bbox([o for o in bpy.data.objects if o.type == "MESH"])
+        with open(os.path.join(self.assets_dir, "manifest.json")) as stream:
+            scene_id = json.load(stream)["scene"]
+        doc = {
+            "scene": scene_id,
+            "coordinate_frame": {
+                "up": "Z",
+                "units": "meters",
+                "note": "Blender Z-up; ARKit Y-up mapped by C=Rx(+90).",
+            },
+            "bounds": {
+                "min": [round(v, 4) for v in mn],
+                "max": [round(v, 4) for v in mx],
+                "size": [round(mx[i] - mn[i], 4) for i in range(3)],
+            },
+            "collections": {
+                "Room_Shell": "walls + floor (blank neutral grey)",
+                "Furniture": "tables, chairs, ...",
+                "Openings": "doors, windows",
+                "ARKit_Cameras": "capture cameras",
+                "Added": "objects placed after build (e.g. items on tables)",
+            },
+            "note": "Blank-sheet assembly: geometry placed on a neutral shell. "
+            "Materials, ceiling and wall fixtures are added by the harness.",
+            "objects": [self.objects[k] for k in sorted(self.objects)],
+            "cameras": self.cameras,
+        }
+        with open(path, "w") as fh:
+            json.dump(doc, fh, indent=2)
+        print(f"  LAYOUT   -> {path} ({len(self.objects)} objects, {len(self.cameras)} cameras)")
+        return path
+
+    def export_blend(self, path=None):
+        """Save the fully assembled scene as a .blend project, so it opens directly for
+        inspection or editing."""
+        path = path or os.path.join(os.path.dirname(self.out_glb), "Room.blend")
+        try:
+            bpy.ops.wm.save_as_mainfile(filepath=path)
+            print(f"  BLEND    -> {path} ({os.path.getsize(path) // 1024} KB)")
+        except RuntimeError as exc:
+            raise RuntimeError(f"Could not save {path}") from exc
+        return path
+
+    def copy_self(self):
+        if SELF_PATH and os.path.exists(SELF_PATH):
+            import shutil
+
+            dst = os.path.join(os.path.dirname(self.out_glb), "build_room.py")
+            if os.path.abspath(dst) != SELF_PATH:
+                shutil.copyfile(SELF_PATH, dst)
+                print(f"  COPIED   -> {dst}")
+
+
+# ============================================================================
+# main
+# ============================================================================
+def main():
+    scene = RoomScene().build()
+    scene.summary()
+    scene.export_glb()
+    scene.export_layout()
+    scene.export_blend()
+    scene.copy_self()
+    print("DONE")
+    return scene
+
+SHELL = __ROOM_DEFINITION__
+
+if __name__ in ("__main__", "room_py_exec"):
+    ROOM = main()

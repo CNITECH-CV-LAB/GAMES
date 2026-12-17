@@ -1,0 +1,24 @@
+include LICENSE NOTICE docs/scene_inputs.md
+recursive-include module/boxer *.py *.cpp *.csv
+include docs/instance_segmentation.md
+prune TEST
+prune model_cpt
+
+include docs/scene_parsing.md src/viewer/index.html src/viewer/viewer.css src/viewer/viewer.js
+
+prune module/SpatialLM
+prune module/sam3
+prune module/Pi3
+
+include games.json requirements.txt
+
+prune module/TRELLIS.2
+prune module/Orient-Anything-V2
+
+recursive-include module/procedural_modeling *.py *.txt *.md LICENSE
+
+include docs/scene_initialization.md src/viewer/inspect_model.js
+recursive-include src/viewer/vendor *.js LICENSE-three.txt
+
+include src/scene_initialization/Room.py.in
+include docs/scene_refinement.md docs/assets/games-overview.jpg

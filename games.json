@@ -1,0 +1,67 @@
+{
+  "boxer": {
+    "checkpoints": "model_cpt/boxer"
+  },
+  "sam3": {
+    "source": "module/sam3",
+    "checkpoint": "model_cpt/sam3/sam3.pt"
+  },
+  "spatiallm": {
+    "source": "module/SpatialLM",
+    "python": ".envs/spatiallm/bin/python",
+    "weights": "model_cpt/spatiallm/b3ae9ad7a8689bc130a242c7f922a8cc290c1b59"
+  },
+  "trellis2": {
+    "source": "module/TRELLIS.2",
+    "python": ".envs/trellis2/bin/python",
+    "checkpoint": "model_cpt/trellis2/TRELLIS.2-4B"
+  },
+  "orient_anything_v2": {
+    "source": "module/Orient-Anything-V2",
+    "python": ".envs/orientation/bin/python",
+    "checkpoint": "model_cpt/orient_anything_v2/rotmod_realrotaug_best.pt"
+  },
+  "dinov3": {
+    "python": ".envs/trellis2/bin/python",
+    "checkpoint": "model_cpt/dinov3"
+  },
+  "background_refinement": {
+    "model": "gpt-6-astra",
+    "reasoning_effort": "high",
+    "max_edit_rounds": 3,
+    "step_budget": 300,
+    "timeout_seconds": 7200
+  },
+  "object_refinement": {
+    "workers": 4,
+    "model": "gpt-6-astra",
+    "reasoning_effort": "high",
+    "procedural_max_edit_rounds": 1,
+    "mesh_max_trials": 6,
+    "step_budget": 150,
+    "mesh_step_budget": 70,
+    "timeout_seconds": 2400
+  },
+  "object_completion": {
+    "model": "gpt-6-astra",
+    "reasoning_effort": "high",
+    "extra_views": 3,
+    "timeout_seconds": 2700,
+    "wind_down_seconds": 1800,
+    "step_budget": 180
+  },
+  "appearance_refinement": {
+    "workflow": "multiview",
+    "search_policy": "visual",
+    "model": "gpt-6-astra",
+    "reasoning_effort": "high",
+    "material_workers": 2,
+    "max_rounds": 2,
+    "token_budget": 0,
+    "samples": 64,
+    "max_size": 1280,
+    "max_views": 12,
+    "timeout_seconds": 900,
+    "render_device": "OPTIX"
+  }
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GAMES · Scene workspace</title>
+    <link rel="stylesheet" href="/viewer.css" />
+    <script type="module" src="/viewer.js"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <defs>
+        <filter id="background-shadow-lift" color-interpolation-filters="sRGB">
+          <feComponentTransfer>
+            <feFuncR type="gamma" amplitude="1" exponent="0.45" offset="0" />
+            <feFuncG type="gamma" amplitude="1" exponent="0.45" offset="0" />
+            <feFuncB type="gamma" amplitude="1" exponent="0.45" offset="0" />
+          </feComponentTransfer>
+        </filter>
+      </defs>
+    </svg>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#/"><i aria-hidden="true">◈</i> GAMES</a
+        ><span class="divider"></span
+        ><a href="#/" class="workspace">Overview</a>
+        <label class="choose" hidden
+          ><span>Scene</span>
+          <select id="scene" aria-label="Choose scene"></select
+        ></label>
+      </div>
+    </header>
+    <main class="wrap" id="main"></main>
+    <dialog id="detail">
+      <div id="detail-body"></div>
+      <button id="close" aria-label="Close detail">×</button>
+    </dialog>
+  </body>
+</html>

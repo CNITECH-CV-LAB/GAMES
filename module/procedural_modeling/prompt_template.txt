@@ -1,0 +1,32 @@
+Run the {skill} skill end-to-end to build ONE procedural 3D GLB of a {category} from this reference image:
+  {image}
+
+The category is FIXED and known (RoomPlan: {category}). Follow this category spec exactly.
+
+TARGET — match the reference image's shape, proportions, part count/layout, materials, and colours.
+REAL-WORLD SIZE from the room scan (metres): {dims}. Build to roughly these overall dimensions.
+
+{canonical}
+
+GEOMETRY ({category}):
+{geometry}
+
+MATERIALS:
+{materials}
+
+ARTICULATION — this is critical; the object must move correctly:
+{articulation}
+Tag every moving part with glTF node extras: articulation_type (revolute|prismatic), articulation_axis,
+limit_min, limit_max, and add a closed->open animation. If the spec says the object is STATIC, add no
+joints and render `preview_closed.png` (iso) + `preview_front.png` instead of an open view.
+
+Pipeline: analyse the image, fetch PBR textures, write & run the Blender build script, validate the GLB,
+render-check (Read the previews and compare to the reference; iterate until it matches, the articulation
+opens the right way, AND the canonical orientation holds — the `--view front` render shows the real FRONT,
+not the back or a side), then emit a self-contained object.py + object.md.
+
+Write the final GLB to exactly:
+  {glb}
+Put every artifact (textures/, previews/, build recipe, object.py, object.md) in that GLB's directory.
+End your reply with a single line:
+DONE {glb}

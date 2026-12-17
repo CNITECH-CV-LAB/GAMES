@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "games-scene"
+version = "0.1.0"
+description = "Hierarchical graph-guided modeling of editable scenes"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy", "opencv-python-headless", "Pillow", "plyfile", "scipy", "shapely>=2"]
+license-files = [
+    "LICENSE",
+    "NOTICE",
+    "module/boxer/LICENSE",
+    "module/boxer/NOTICE",
+    "module/procedural_modeling/LICENSE",
+]
+
+[project.optional-dependencies]
+refinement = ["requests", "python-fcl==0.7.0.11", "mcp==2.3.0", "numba==0.61.2", "rtree==1.4.1", "trimesh==5.2.2", "open3d==0.19.0", "matplotlib"]
+initialization = ["trimesh==5.2.2", "mujoco==4.1.0", "coacd==1.0.14"]
+
+[project.scripts]
+games = "run:main"
+games-parse-scene = "scene_parsing.parse_scene:main"
+games-view-scene = "viewer.serve_results:main"
+games-segment-instances = "scene_parsing.segment_instances:main"
+games-project-depth = "scene_parsing.prepare_observations:main"
+games-select-object-views = "scene_parsing.collect_object_evidence:main"
+
+[tool.setuptools]
+py-modules = ["run"]
+packages = ["agent", "scene_parsing", "scene_initialization", "scene_refinement", "scene_refinement.appearance", "scene_refinement.tools", "scene_refinement.room", "scene_refinement.background", "scene_refinement.blender", "scene_refinement.background.evidence_helpers", "scene_refinement.objects", "games_procedural", "games_procedural.object_physics", "utils", "viewer", "games_boxer", "games_boxer.scripts"]
+package-dir = {"" = "src", "games_boxer" = "module/boxer", "games_procedural" = "module/procedural_modeling"}
+include-package-data = false
+
+[tool.setuptools.package-data]
+viewer = ["index.html", "viewer.css", "viewer.js", "inspect_model.js", "vendor/*.js", "vendor/LICENSE-three.txt"]
+games_boxer = ["utils/depth_projection.cpp", "boxernet/*.py", "loaders/*.py", "owl/*.py", "owl/*.csv", "utils/*.py", "utils/tw/*.py"]
+games_procedural = ["LICENSE", "*.txt", "image-to-articulated-glb/SKILL.md", "image-to-articulated-glb/scripts/*.py"]
+
+scene_initialization = ["Room.py.in"]
+
+"scene_refinement.objects" = ["control_cage_prompt.md"]

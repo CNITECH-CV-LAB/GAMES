@@ -1,0 +1,1 @@
+"""Calibrated architectural background refinement."""

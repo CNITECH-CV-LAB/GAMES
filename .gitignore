@@ -1,0 +1,38 @@
+# Optional upstream development checkout and locally acquired weights
+/module/Pi3/
+/model_cpt/
+# Local scenes and generated products
+/Data/
+/data/
+/outputs/
+/outputs_validation/
+/outputs_verified/
+# Python and development environments
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+
+# Local development instructions
+/AGENTS.md
+
+# Private first-party tests and their retained artifacts
+/TEST/
+
+# Private development plans
+/*_PLAN.md
+
+# Local credentials, tools and editor settings
+.env
+.env.*
+.codex/
+.idea/
+.vscode/
+.DS_Store
+
+# Project-managed runtime environments
+/.envs/

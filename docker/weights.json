@@ -1,0 +1,85 @@
+[
+  {
+    "repo": "facebook/boxer",
+    "revision": "bbe46a3b8546526410827f01b4e6b2e73820a6b2",
+    "directory": "boxer",
+    "files": [
+      {"path": "boxernet_hw960in2x6d768-c88128f8.ckpt", "bytes": 343374266, "digest": "d5a30b348a8f5b0e5990ff3aa0e8f473ce77d860da22586322e7f47abc83ca6f"},
+      {"path": "dinov3_vits16plus_pretrain_lvd1689m-4057cbaa.pth", "bytes": 114924783, "digest": "4057cbaaad8c16657adb09d6815f28d4164eeba30532fde23f0d17313124caea"},
+      {"path": "owlv2-base-patch16-ensemble.pt", "bytes": 742984963, "digest": "14aa78ffe7b13e5b3ebf55845bc9a07e339a095cfd88f4c4e8f726b38ce1ebbf"}
+    ]
+  },
+  {
+    "repo": "facebook/sam3",
+    "revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+    "directory": "sam3",
+    "files": [
+      {"path": "sam3.pt", "bytes": 3450062241, "digest": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e"}
+    ]
+  },
+  {
+    "repo": "manycore-research/SpatialLM1.1-Qwen-0.5B",
+    "revision": "b3ae9ad7a8689bc130a242c7f922a8cc290c1b59",
+    "directory": "spatiallm/b3ae9ad7a8689bc130a242c7f922a8cc290c1b59",
+    "files": [
+      {"path": "added_tokens.json", "bytes": 602, "digest": "f5838fe7b604d979383780a1df750681963a1022"},
+      {"path": "config.json", "bytes": 1444, "digest": "8a5b772c2fe28858e4271bafb7d6d005112d14c0"},
+      {"path": "generation_config.json", "bytes": 121, "digest": "8e244040b952eee7c1300628f54f1356f00f1cd2"},
+      {"path": "merges.txt", "bytes": 1671853, "digest": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7"},
+      {"path": "model.safetensors", "bytes": 2414130784, "digest": "ed2e1ca161d9ca51342bdee27e801ff7aac4f6ef4b2585f530b7ba657ed8a827"},
+      {"path": "special_tokens_map.json", "bytes": 610, "digest": "75dbcbba09542badd01736f9900f4012cbad08de"},
+      {"path": "tokenizer.json", "bytes": 11421893, "digest": "5a993952f62bf1f44eac28586835f4a298d7414dc8ecc3ec7e0ef3d51294161d"},
+      {"path": "tokenizer_config.json", "bytes": 7327, "digest": "1573985c3b89320d38e8ffb46039a101fc7aabde"},
+      {"path": "vocab.json", "bytes": 2776833, "digest": "4783fe10ac3adce15ac8f358ef5462739852c569"}
+    ]
+  },
+  {
+    "repo": "microsoft/TRELLIS.2-4B",
+    "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+    "directory": "trellis2/TRELLIS.2-4B",
+    "files": [
+      {"path": "ckpts/shape_dec_next_dc_f16c32_fp16.json", "bytes": 678, "digest": "e46164e905de0e68328f5f4b1f128b8dac608d97"},
+      {"path": "ckpts/shape_dec_next_dc_f16c32_fp16.safetensors", "bytes": 948490494, "digest": "e3b718d3e43e4f8780e9a24ac6fff231811a67e3b058e336e10fe654c911d581"},
+      {"path": "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.json", "bytes": 458, "digest": "cfd8d761e89aad595e97ec0cfe4b8469c9053583"},
+      {"path": "ckpts/slat_flow_img2shape_dit_1_3B_1024_bf16.safetensors", "bytes": 2584574424, "digest": "07cd0596f634c5adc1890023d16023afc5eed02fb84b22bb23aff5bf0030fbbd"},
+      {"path": "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.json", "bytes": 458, "digest": "6e39aacbf7bd43d16d3dad35c95d43c0b17d6a4f"},
+      {"path": "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.safetensors", "bytes": 2584574424, "digest": "ec5e0917ef9b7e25ad51dffc7d19687a42019871f94239f2fa7f86264c55b70f"},
+      {"path": "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.json", "bytes": 458, "digest": "d949ce887c62645f6a927ee66bba2a0df56e383e"},
+      {"path": "ckpts/slat_flow_imgshape2tex_dit_1_3B_1024_bf16.safetensors", "bytes": 2584672728, "digest": "580401269059a339b8318ab9ced459a13ba63391721c83a6c383198c29e77686"},
+      {"path": "ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.json", "bytes": 458, "digest": "b260bbc6cce80ccd7b61e32a40474225522b2043"},
+      {"path": "ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.safetensors", "bytes": 2584672728, "digest": "8371aa1c5d13be79dcd5ddfd2cf3835e902e204dc34427169a1c702828e1a94d"},
+      {"path": "ckpts/ss_flow_img_dit_1_3B_64_bf16.json", "bytes": 467, "digest": "f71c87cda44a9a940fa3a2d250a0944d606d2245"},
+      {"path": "ckpts/ss_flow_img_dit_1_3B_64_bf16.safetensors", "bytes": 2584426920, "digest": "ca01377c485bec418076d38ee80166d32dc776d744f2553b835cba1e97a7abf6"},
+      {"path": "ckpts/tex_dec_next_dc_f16c32_fp16.json", "bytes": 705, "digest": "e17107bef522e2aded7b3bc22ef421b57e16e779"},
+      {"path": "ckpts/tex_dec_next_dc_f16c32_fp16.safetensors", "bytes": 948458812, "digest": "97ea69addea2ecd9312910f5f548234665eef51c088386180b7cd5b258645e3c"},
+      {"path": "pipeline.json", "bytes": 4186, "digest": "f5ec14c7f71b3d7f2cb0221c5f568a6871dc5e90"}
+    ]
+  },
+  {
+    "repo": "microsoft/TRELLIS-image-large",
+    "revision": "25e0d31ffbebe4b5a97464dd851910efc3002d96",
+    "directory": "trellis2/TRELLIS.2-4B",
+    "files": [
+      {"path": "ckpts/ss_dec_conv3d_16l8_fp16.json", "bytes": 245, "digest": "9f3affaf13ab29fe48105229da9fab72ea8de716"},
+      {"path": "ckpts/ss_dec_conv3d_16l8_fp16.safetensors", "bytes": 147591972, "digest": "1c76d4a40519aa2d711cc263a8404105231ac26db31d946bed48b84fee79009a"}
+    ]
+  },
+  {
+    "repo": "Viglong/OriAnyV2_ckpt",
+    "revision": "34fe2ecbdb987a0fb98437af00600f22a0fdfb99",
+    "directory": "orient_anything_v2",
+    "files": [
+      {"path": "demo_ckpts/rotmod_realrotaug_best.pt", "bytes": 5048116892, "digest": "7b6b7f258d32b95123b9d023005ecca357d8ab944fb83476f532d3cf7a2295eb", "target": "rotmod_realrotaug_best.pt"}
+    ]
+  },
+  {
+    "repo": "facebook/dinov3-vitl16-pretrain-lvd1689m",
+    "revision": "ea8dc2863c51be0a264bab82070e3e8836b02d51",
+    "directory": "dinov3",
+    "files": [
+      {"path": "config.json", "bytes": 745, "digest": "ab2a8b183fd4fd5213e9898a7f499c7c857b1a86"},
+      {"path": "model.safetensors", "bytes": 1212559808, "digest": "dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179"},
+      {"path": "preprocessor_config.json", "bytes": 585, "digest": "0126173c1ab7b75bbd9102e37de8a56ffe0a012b"}
+    ]
+  }
+]
