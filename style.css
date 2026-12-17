@@ -22,8 +22,9 @@
 .hero-explore:hover{background:#dcffe3}.hero-explore span{font-size:1.1em}
 .hero-release,.hero-transport{display:flex;align-items:center}
 .hero-release{flex-wrap:wrap;gap:10px;margin-top:14px}
-.hero-release button{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;row-gap:2px;min-width:132px;padding:9px 14px;text-align:left;border:1px solid #9ebbaa;border-radius:6px;background:#1a3028ed;color:#f4faf6;opacity:1;cursor:default}
-.hero-release button span{font:650 1.06rem/1.12 var(--body)}
+.hero-release a{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;row-gap:2px;min-width:132px;padding:9px 14px;text-align:left;border:1px solid #9ebbaa;border-radius:6px;background:#1a3028ed;color:#f4faf6}
+.hero-release a:hover,.hero-release a:focus-visible{border-color:var(--green);background:#29493c}
+.hero-release a span{font:650 1.06rem/1.12 var(--body)}
 .hero-release small{grid-column:2;color:#cddbd2;font:.76rem/1.2 var(--body)}
 .hero-release .icon{grid-row:span 2;width:21px;height:21px;color:#c0f3cb}
 .hero-phase{position:absolute;right:0;top:26px;background:#0d1b16d9;border:1px solid #ffffff26;border-radius:4px;padding:5px 10px;font-size:.77rem;font-weight:550;line-height:1.4}
